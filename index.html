@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f7fc">
+  <meta name="description" content="Organisez et suivez facilement vos candidatures de stage avec trackly.">
+  <title>trackly — Suivi des candidatures</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<script src="script.js"></script>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="trackly, accueil">
+        <span class="brand-mark" aria-hidden="true">t</span>
+        <span>trackly</span>
+      </a>
+      <span class="topbar-label">Espace candidat</span>
+    </header>
+
+    <main>
+      <section class="welcome" aria-labelledby="page-title">
+        <div>
+          <p class="eyebrow">Votre espace de suivi</p>
+          <h1 id="page-title">Gardez le cap sur vos candidatures.</h1>
+          <p class="welcome-description">Organisez et suivez facilement vos candidatures de stage.</p>
+        </div>
+        <div class="welcome-summary" aria-label="3 candidatures au total">
+          <span class="summary-number">03</span>
+          <span class="summary-label">candidatures<br>au total</span>
+        </div>
+      </section>
+
+      <section class="panel form-panel" aria-labelledby="form-title">
+        <div class="section-heading">
+          <div class="heading-icon" aria-hidden="true">+</div>
+          <div>
+            <h2 id="form-title">Ajouter une candidature</h2>
+            <p>Renseignez les informations de votre candidature.</p>
+          </div>
+        </div>
+
+        <form class="application-form">
+          <div class="form-field">
+            <label for="company">Nom de l’entreprise</label>
+            <input id="company" name="company" type="text" placeholder="Ex. : Novatech" autocomplete="organization">
+          </div>
+          <div class="form-field">
+            <label for="position">Poste visé</label>
+            <input id="position" name="position" type="text" placeholder="Ex. : Développeuse Web">
+          </div>
+          <div class="form-field">
+            <label for="application-date">Date de candidature</label>
+            <input id="application-date" name="application-date" type="date">
+          </div>
+          <div class="form-field">
+            <label for="status">Statut</label>
+            <select id="status" name="status">
+              <option value="envoyee">Envoyée</option>
+              <option value="entretien">Entretien</option>
+              <option value="acceptee">Acceptée</option>
+              <option value="refusee">Refusée</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button class="button button-primary" type="button">Ajouter la candidature</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel applications-panel" aria-labelledby="applications-title">
+        <div class="applications-heading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Vue d’ensemble</p>
+              <h2 id="applications-title">Mes candidatures</h2>
+            </div>
+            <span class="count-badge">3 au total</span>
+          </div>
+
+          <nav class="filters" aria-label="Filtrer les candidatures">
+            <button class="filter-button is-active" type="button" aria-pressed="true">Toutes</button>
+            <button class="filter-button" type="button" aria-pressed="false">Envoyées</button>
+            <button class="filter-button" type="button" aria-pressed="false">Entretiens</button>
+            <button class="filter-button" type="button" aria-pressed="false">Acceptées</button>
+            <button class="filter-button" type="button" aria-pressed="false">Refusées</button>
+          </nav>
+        </div>
+
+        <div class="table-scroll">
+          <table class="application-table">
+            <thead>
+              <tr>
+                <th scope="col">Entreprise</th>
+                <th scope="col">Poste visé</th>
+                <th scope="col">Date de candidature</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Entreprise">
+                  <div class="company-cell">
+                    <span class="company-avatar avatar-blue" aria-hidden="true">SANY</span>
+                    <span class="company-name">Entreprise SANY</span>
+                  </div>
+                </td>
+                <td data-label="Poste visé">Développeuse Web</td>
+                <td data-label="Date de candidature">10/12/2026</td>
+                <td data-label="Statut"><span class="status-badge status-sent"><span class="status-dot"></span>Envoyée</span></td>
+                <td data-label="Actions">
+                  <div class="row-actions">
+                    <button class="button button-quiet" type="button">Modifier</button>
+                    <button class="button button-delete" type="button">Supprimer</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td data-label="Entreprise">
+                  <div class="company-cell">
+                    <span class="company-avatar avatar-violet" aria-hidden="true">WEMA</span>
+                    <span class="company-name">Entreprise WEMA</span>
+                  </div>
+                </td>
+                <td data-label="Poste visé">Développeuse Full Stack</td>
+                <td data-label="Date de candidature">12/12/2026</td>
+                <td data-label="Statut"><span class="status-badge status-interview"><span class="status-dot"></span>Entretien</span></td>
+                <td data-label="Actions">
+                  <div class="row-actions">
+                    <button class="button button-quiet" type="button">Modifier</button>
+                    <button class="button button-delete" type="button">Supprimer</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td data-label="Entreprise">
+                  <div class="company-cell">
+                    <span class="company-avatar avatar-green" aria-hidden="true">SKYNO</span>
+                    <span class="company-name">Entreprise SKYNO</span>
+                  </div>
+                </td>
+                <td data-label="Poste visé">Assistante informatique</td>
+                <td data-label="Date de candidature">14/12/2026</td>
+                <td data-label="Statut"><span class="status-badge status-accepted"><span class="status-dot"></span>Acceptée</span></td>
+                <td data-label="Actions">
+                  <div class="row-actions">
+                    <button class="button button-quiet" type="button">Modifier</button>
+                    <button class="button button-delete" type="button">Supprimer</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="message-area" role="status" aria-live="polite">
+          <p class="message message-info">Les candidatures affichées sont des exemples fictifs.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span>trackly</span>
+      <span>Un suivi simple, pour avancer sereinement.</span>
+    </footer>
+  </div>
+</body>
+</html>
