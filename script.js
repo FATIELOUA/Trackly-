@@ -8,6 +8,8 @@ const libellesStatut = {
 };
 let candidatures = [];
 let sequenceIdentifiants = 0;
+let identifiantEnEdition = null;
+let statutFiltreActif = "tous";
 let corpsTableau;
 let zoneMessages;
 let badgeCompteur;
@@ -70,10 +72,11 @@ function creerBadgeStatut(candidature) {
   return badge;
 }
 
-function creerBoutonAction(libelle, classe) {
+function creerBoutonAction(libelle, classe, action) {
   const bouton = document.createElement("button");
   bouton.className = `button ${classe}`;
   bouton.type = "button";
+  bouton.dataset.action = action;
   bouton.textContent = libelle;
   return bouton;
 }
@@ -106,8 +109,8 @@ function creerLigneCandidature(candidature) {
 
   celluleActions.dataset.label = "Actions";
   actions.className = "row-actions";
-  actions.appendChild(creerBoutonAction("Modifier", "button-quiet"));
-  actions.appendChild(creerBoutonAction("Supprimer", "button-delete"));
+  actions.appendChild(creerBoutonAction("Modifier", "button-quiet", "modifier"));
+  actions.appendChild(creerBoutonAction("Supprimer", "button-delete", "supprimer"));
   celluleActions.appendChild(actions);
 
   ligne.appendChild(celluleEntreprise);
@@ -171,7 +174,10 @@ function listeCandidaturesValide(liste) {
 
 function afficherCandidatures() {
   corpsTableau.replaceChildren();
-  candidatures.forEach(function (candidature) {
+  const candidaturesAffichees = candidatures.filter(function (candidature) {
+    return statutFiltreActif === "tous" || candidature.statut === statutFiltreActif;
+  });
+  candidaturesAffichees.forEach(function (candidature) {
     corpsTableau.appendChild(creerLigneCandidature(candidature));
   });
   mettreAJourCompteur(candidatures.length, badgeCompteur);
@@ -184,7 +190,7 @@ function sauvegarderCandidatures() {
   } catch (erreur) {
     afficherMessage(
       zoneMessages,
-      "La candidature a été ajoutée, mais sa sauvegarde dans ce navigateur a échoué.",
+      "La sauvegarde dans ce navigateur a échoué. Les changements ne seront pas conservés après rechargement.",
       "error"
     );
     return false;
@@ -254,6 +260,11 @@ function initialiserAjoutCandidature() {
   const champDate = document.querySelector("#application-date");
   const champStatut = document.querySelector("#status");
   const boutonAjout = formulaire && formulaire.querySelector(".button-primary");
+  const actionsFormulaire = formulaire && formulaire.querySelector(".form-actions");
+  const titreFormulaire = document.querySelector("#form-title");
+  const descriptionFormulaire = formulaire && formulaire.parentElement.querySelector(".section-heading p");
+  const zoneFiltres = document.querySelector(".filters");
+  const boutonsFiltres = zoneFiltres && zoneFiltres.querySelectorAll(".filter-button");
   corpsTableau = document.querySelector(".application-table tbody");
   zoneMessages = document.querySelector(".message-area");
   badgeCompteur = document.querySelector(".count-badge");
@@ -265,14 +276,106 @@ function initialiserAjoutCandidature() {
     !champDate ||
     !champStatut ||
     !boutonAjout ||
+    !actionsFormulaire ||
+    !titreFormulaire ||
+    !descriptionFormulaire ||
+    !zoneFiltres ||
+    !boutonsFiltres ||
+    boutonsFiltres.length !== 5 ||
     !corpsTableau ||
     !zoneMessages ||
     !badgeCompteur
   ) {
-    throw new Error("Les éléments nécessaires à l’ajout d’une candidature sont introuvables.");
+    throw new Error("Les éléments nécessaires au suivi des candidatures sont introuvables.");
   }
 
-  boutonAjout.addEventListener("click", function () {
+  boutonAjout.type = "submit";
+
+  const boutonAnnuler = document.createElement("button");
+  boutonAnnuler.className = "button button-quiet button-cancel-edit";
+  boutonAnnuler.type = "button";
+  boutonAnnuler.textContent = "Annuler";
+  boutonAnnuler.hidden = true;
+  actionsFormulaire.appendChild(boutonAnnuler);
+
+  const dialogueSuppression = document.createElement("dialog");
+  const messageConfirmation = document.createElement("p");
+  const actionsConfirmation = document.createElement("div");
+  const boutonAnnulerSuppression = document.createElement("button");
+  const boutonConfirmerSuppression = document.createElement("button");
+
+  dialogueSuppression.className = "confirmation-dialog";
+  dialogueSuppression.setAttribute("aria-labelledby", "confirmation-message");
+  messageConfirmation.className = "confirmation-message";
+  messageConfirmation.id = "confirmation-message";
+  messageConfirmation.textContent = "Êtes-vous sûr de vouloir supprimer cette candidature ?";
+  actionsConfirmation.className = "confirmation-actions";
+  boutonAnnulerSuppression.className = "button button-quiet";
+  boutonAnnulerSuppression.type = "button";
+  boutonAnnulerSuppression.textContent = "Annuler";
+  boutonConfirmerSuppression.className = "button button-delete";
+  boutonConfirmerSuppression.type = "button";
+  boutonConfirmerSuppression.textContent = "Confirmer";
+  actionsConfirmation.appendChild(boutonAnnulerSuppression);
+  actionsConfirmation.appendChild(boutonConfirmerSuppression);
+  dialogueSuppression.appendChild(messageConfirmation);
+  dialogueSuppression.appendChild(actionsConfirmation);
+  document.body.appendChild(dialogueSuppression);
+
+  const definitionsFiltres = [
+    { libelle: "Tous", statut: "tous" },
+    { libelle: "Envoyée", statut: "envoyee" },
+    { libelle: "Entretien", statut: "entretien" },
+    { libelle: "Acceptée", statut: "acceptee" },
+    { libelle: "Refusée", statut: "refusee" }
+  ];
+
+  definitionsFiltres.forEach(function (filtre, index) {
+    const bouton = boutonsFiltres[index];
+    bouton.textContent = filtre.libelle;
+    bouton.dataset.statut = filtre.statut;
+    bouton.setAttribute("aria-pressed", String(filtre.statut === statutFiltreActif));
+    if (filtre.statut === statutFiltreActif) {
+      bouton.classList.add("is-active");
+    } else {
+      bouton.classList.remove("is-active");
+    }
+
+    bouton.addEventListener("click", function () {
+      statutFiltreActif = filtre.statut;
+      boutonsFiltres.forEach(function (autreBouton) {
+        const estActif = autreBouton === bouton;
+        autreBouton.classList.toggle("is-active", estActif);
+        autreBouton.setAttribute("aria-pressed", String(estActif));
+      });
+      afficherCandidatures();
+    });
+  });
+
+  function quitterModeEdition() {
+    identifiantEnEdition = null;
+    formulaire.reset();
+    boutonAjout.textContent = "Ajouter la candidature";
+    boutonAnnuler.hidden = true;
+    titreFormulaire.textContent = "Ajouter une candidature";
+    descriptionFormulaire.textContent = "Renseignez les informations de votre candidature.";
+  }
+
+  function commencerModification(candidature) {
+    identifiantEnEdition = candidature.id;
+    champEntreprise.value = candidature.entreprise;
+    champPoste.value = candidature.poste;
+    champDate.value = candidature.date;
+    champStatut.value = candidature.statut;
+    boutonAjout.textContent = "Enregistrer les modifications";
+    boutonAnnuler.hidden = false;
+    titreFormulaire.textContent = "Modifier une candidature";
+    descriptionFormulaire.textContent = "Modifiez les informations de votre candidature.";
+    champEntreprise.focus();
+  }
+
+  formulaire.addEventListener("submit", function (evenement) {
+    evenement.preventDefault();
     const entreprise = champEntreprise.value.trim();
     const poste = champPoste.value.trim();
     const date = champDate.value;
@@ -280,16 +383,13 @@ function initialiserAjoutCandidature() {
     const optionStatut = champStatut.selectedOptions[0];
 
     if (!entreprise || !poste || !date || !statut || !optionStatut) {
-      afficherMessage(
-        zoneMessages,
-        "Veuillez renseigner tous les champs obligatoires avant d’ajouter la candidature.",
-        "error"
-      );
+      afficherMessage(zoneMessages, "Veuillez remplir tous les champs", "error");
       return;
     }
 
-    const candidature = {
-      id: genererIdentifiant(),
+    const estModification = identifiantEnEdition !== null;
+    const candidatureModifiee = {
+      id: identifiantEnEdition || genererIdentifiant(),
       entreprise: entreprise,
       poste: poste,
       date: date,
@@ -297,14 +397,94 @@ function initialiserAjoutCandidature() {
       statutLabel: optionStatut.textContent.trim()
     };
 
-//Sauvegarde des candidat
-    candidatures.push(candidature);
+    if (estModification) {
+      const index = candidatures.findIndex(function (candidature) {
+        return candidature.id === identifiantEnEdition;
+      });
+      if (index === -1) {
+        afficherMessage(zoneMessages, "Cette candidature n’existe plus et ne peut pas être modifiée.", "error");
+        quitterModeEdition();
+        return;
+      }
+      candidatures[index] = candidatureModifiee;
+    } else {
+      candidatures.push(candidatureModifiee);
+    }
+
     afficherCandidatures();
-    formulaire.reset();
+    quitterModeEdition();
 
     if (sauvegarderCandidatures()) {
-      afficherMessage(zoneMessages, "La candidature a bien été ajoutée.", "success");
+      afficherMessage(
+        zoneMessages,
+        estModification ? "Candidature modifiée" : "Candidature ajoutée avec succès.",
+        "success"
+      );
     }
+  });
+
+  boutonAnnuler.addEventListener("click", function () {
+    quitterModeEdition();
+    afficherMessage(zoneMessages, "La modification a été annulée.", "info");
+  });
+
+  let identifiantASupprimer = null;
+
+  corpsTableau.addEventListener("click", function (evenement) {
+    if (!(evenement.target instanceof Element)) {
+      return;
+    }
+    const bouton = evenement.target.closest("button[data-action]");
+    const ligne = bouton && bouton.closest("tr");
+    if (!ligne || !corpsTableau.contains(bouton)) {
+      return;
+    }
+
+    const candidature = candidatures.find(function (element) {
+      return element.id === ligne.dataset.id;
+    });
+    if (!candidature) {
+      afficherMessage(zoneMessages, "Cette candidature est introuvable.", "error");
+      return;
+    }
+
+    if (bouton.dataset.action === "modifier") {
+      commencerModification(candidature);
+    } else if (bouton.dataset.action === "supprimer") {
+      identifiantASupprimer = candidature.id;
+      dialogueSuppression.showModal();
+    }
+  });
+
+  boutonAnnulerSuppression.addEventListener("click", function () {
+    dialogueSuppression.close();
+  });
+
+  boutonConfirmerSuppression.addEventListener("click", function () {
+    const index = candidatures.findIndex(function (candidature) {
+      return candidature.id === identifiantASupprimer;
+    });
+    dialogueSuppression.close();
+
+    if (index === -1) {
+      afficherMessage(zoneMessages, "Cette candidature n’existe plus et ne peut pas être supprimée.", "error");
+      return;
+    }
+
+    const idSupprime = candidatures[index].id;
+    candidatures.splice(index, 1);
+    if (identifiantEnEdition === idSupprime) {
+      quitterModeEdition();
+    }
+    afficherCandidatures();
+
+    if (sauvegarderCandidatures()) {
+      afficherMessage(zoneMessages, "Candidature supprimée", "success");
+    }
+  });
+
+  dialogueSuppression.addEventListener("close", function () {
+    identifiantASupprimer = null;
   });
 
   chargerCandidatures();
