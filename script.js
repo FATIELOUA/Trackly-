@@ -6,13 +6,178 @@ const libellesStatut = {
   acceptee: "Acceptée",
   refusee: "Refusée"
 };
+const descriptionsStatut = {
+  envoyee: "Votre candidature a été envoyée et reste en attente d’une réponse.",
+  entretien: "Des échanges avec l’équipe de recrutement sont en cours.",
+  acceptee: "Votre candidature a été retenue.",
+  refusee: "L’entreprise n’a pas retenu votre candidature."
+};
 let candidatures = [];
 let sequenceIdentifiants = 0;
 let identifiantEnEdition = null;
 let statutFiltreActif = "tous";
+let statutSelectionne = null;
 let corpsTableau;
 let zoneMessages;
 let badgeCompteur;
+let donutGraphique;
+let legendeStatistiques;
+let contenuDetailStatut;
+let elementsTotalStatistiques;
+
+function calculerStatistiques() {
+  const nombresParStatut = new Map(
+    Object.keys(libellesStatut).map(function (statut) {
+      return [statut, 0];
+    })
+  );
+
+  candidatures.forEach(function (candidature) {
+    if (nombresParStatut.has(candidature.statut)) {
+      nombresParStatut.set(candidature.statut, nombresParStatut.get(candidature.statut) + 1);
+    }
+  });
+
+  return {
+    total: candidatures.length,
+    statuts: Array.from(nombresParStatut, function ([statut, nombre]) {
+      return {
+        statut: statut,
+        libelle: libellesStatut[statut],
+        nombre: nombre,
+        pourcentage: candidatures.length === 0 ? 0 : (nombre / candidatures.length) * 100
+      };
+    })
+  };
+}
+
+function formaterPourcentage(pourcentage) {
+  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(pourcentage)} %`;
+}
+
+function afficherDetailStatut(statistique) {
+  contenuDetailStatut.replaceChildren();
+
+  if (!statistique) {
+    const invitation = document.createElement("p");
+    invitation.className = "status-detail-prompt";
+    invitation.textContent = "Sélectionnez un statut dans le diagramme ou la légende.";
+    contenuDetailStatut.appendChild(invitation);
+    return;
+  }
+
+  const nomStatut = document.createElement("h4");
+  const indicateurs = document.createElement("div");
+  const nombre = document.createElement("strong");
+  const pourcentage = document.createElement("span");
+  const description = document.createElement("p");
+
+  nomStatut.className = `status-detail-name status-detail-${statistique.statut}`;
+  nomStatut.textContent = statistique.libelle;
+  indicateurs.className = "status-detail-metrics";
+  nombre.className = "status-detail-count";
+  nombre.textContent = `${new Intl.NumberFormat("fr-FR").format(statistique.nombre)} candidature${statistique.nombre === 1 ? "" : "s"}`;
+  pourcentage.className = "status-detail-percentage";
+  pourcentage.textContent = formaterPourcentage(statistique.pourcentage);
+  description.className = "status-detail-description";
+  description.textContent = descriptionsStatut[statistique.statut];
+
+  indicateurs.appendChild(nombre);
+  indicateurs.appendChild(pourcentage);
+  contenuDetailStatut.appendChild(nomStatut);
+  contenuDetailStatut.appendChild(indicateurs);
+  contenuDetailStatut.appendChild(description);
+}
+
+function selectionnerStatut(statut) {
+  if (!Object.prototype.hasOwnProperty.call(libellesStatut, statut)) {
+    return;
+  }
+
+  statutSelectionne = statut;
+  const statistiqueActive = calculerStatistiques().statuts.find(function (statistique) {
+    return statistique.statut === statutSelectionne;
+  });
+
+  donutGraphique.querySelectorAll("[data-statut]").forEach(function (element) {
+    element.setAttribute("aria-pressed", String(element.dataset.statut === statutSelectionne));
+  });
+  legendeStatistiques.querySelectorAll("[data-statut]").forEach(function (element) {
+    element.setAttribute("aria-pressed", String(element.dataset.statut === statutSelectionne));
+  });
+  afficherDetailStatut(statistiqueActive);
+}
+
+function afficherStatistiques() {
+  const statistiques = calculerStatistiques();
+  const nombreFormate = new Intl.NumberFormat("fr-FR").format(statistiques.total);
+  const rayon = 73;
+  const circonference = 2 * Math.PI * rayon;
+  let decalage = 0;
+
+  legendeStatistiques.replaceChildren();
+  elementsTotalStatistiques.forEach(function (element) {
+    element.textContent = nombreFormate;
+  });
+
+  donutGraphique.querySelectorAll(".donut-segment").forEach(function (segment) {
+    segment.remove();
+  });
+
+  statistiques.statuts.forEach(function (statistique) {
+    const boutonLegende = document.createElement("button");
+    const ligneLegende = document.createElement("li");
+    const pastille = document.createElement("span");
+    const libelle = document.createElement("span");
+    const nombre = document.createElement("strong");
+
+    boutonLegende.className = `legend-button legend-button-${statistique.statut}`;
+    boutonLegende.type = "button";
+    boutonLegende.dataset.statut = statistique.statut;
+    boutonLegende.setAttribute("aria-pressed", String(statutSelectionne === statistique.statut));
+    pastille.className = `legend-marker legend-marker-${statistique.statut}`;
+    pastille.setAttribute("aria-hidden", "true");
+    libelle.className = "legend-label";
+    libelle.textContent = statistique.libelle;
+    nombre.className = "legend-count";
+    nombre.textContent = new Intl.NumberFormat("fr-FR").format(statistique.nombre);
+    boutonLegende.appendChild(pastille);
+    boutonLegende.appendChild(libelle);
+    boutonLegende.appendChild(nombre);
+    ligneLegende.appendChild(boutonLegende);
+    legendeStatistiques.appendChild(ligneLegende);
+
+    if (statistique.nombre === 0 || statistiques.total === 0) {
+      return;
+    }
+
+    const segment = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    const longueur = (statistique.nombre / statistiques.total) * circonference;
+    segment.classList.add("donut-segment", `donut-segment-${statistique.statut}`);
+    segment.setAttribute("cx", "100");
+    segment.setAttribute("cy", "100");
+    segment.setAttribute("r", String(rayon));
+    segment.setAttribute("transform", "rotate(-90 100 100)");
+    segment.setAttribute("stroke-dasharray", `${longueur} ${circonference - longueur || circonference}`);
+    segment.setAttribute("stroke-dashoffset", String(-decalage));
+    segment.setAttribute("role", "button");
+    segment.setAttribute("tabindex", "0");
+    segment.setAttribute("aria-label", `${statistique.libelle} : ${statistique.nombre} candidature${statistique.nombre === 1 ? "" : "s"}, ${formaterPourcentage(statistique.pourcentage)}`);
+    segment.setAttribute("aria-pressed", String(statutSelectionne === statistique.statut));
+    segment.dataset.statut = statistique.statut;
+
+    const titre = document.createElementNS("http://www.w3.org/2000/svg", "title");
+    titre.textContent = `${statistique.libelle} — ${statistique.nombre} (${formaterPourcentage(statistique.pourcentage)})`;
+    segment.appendChild(titre);
+    donutGraphique.appendChild(segment);
+    decalage += longueur;
+  });
+
+  const statutActif = statistiques.statuts.find(function (statistique) {
+    return statistique.statut === statutSelectionne;
+  });
+  afficherDetailStatut(statutActif || null);
+}
 
 function genererIdentifiant() {
   let id;
@@ -63,11 +228,6 @@ function creerBadgeStatut(candidature) {
   point.setAttribute("aria-hidden", "true");
   badge.appendChild(point);
   badge.appendChild(document.createTextNode(candidature.statutLabel));
-
-  if (candidature.statut === "refusee") {
-    badge.style.backgroundColor = "var(--red-soft)";
-    badge.style.color = "var(--red)";
-  }
 
   return badge;
 }
@@ -124,19 +284,6 @@ function creerLigneCandidature(candidature) {
 
 function mettreAJourCompteur(nombre, badgeCompteur) {
   badgeCompteur.textContent = `${nombre} au total`;
-
-  const nombreResume = document.querySelector(".summary-number");
-  const resume = document.querySelector(".welcome-summary");
-
-  if (nombreResume) {
-    nombreResume.textContent = String(nombre).padStart(2, "0");
-  }
-  if (resume) {
-    resume.setAttribute(
-      "aria-label",
-      `${nombre} candidature${nombre === 1 ? "" : "s"} au total`
-    );
-  }
 }
 
 function candidatureValide(candidature) {
@@ -177,10 +324,35 @@ function afficherCandidatures() {
   const candidaturesAffichees = candidatures.filter(function (candidature) {
     return statutFiltreActif === "tous" || candidature.statut === statutFiltreActif;
   });
-  candidaturesAffichees.forEach(function (candidature) {
-    corpsTableau.appendChild(creerLigneCandidature(candidature));
-  });
+  if (candidaturesAffichees.length === 0) {
+    const ligneVide = document.createElement("tr");
+    const celluleVide = document.createElement("td");
+    const etatVide = document.createElement("div");
+    const titreVide = document.createElement("strong");
+    const descriptionVide = document.createElement("p");
+    const aucuneCandidature = candidatures.length === 0;
+
+    celluleVide.colSpan = 5;
+    celluleVide.className = "empty-state-cell";
+    etatVide.className = "empty-state";
+    titreVide.textContent = aucuneCandidature
+      ? "Aucune candidature pour le moment"
+      : "Aucun résultat pour ce filtre";
+    descriptionVide.textContent = aucuneCandidature
+      ? "Ajoutez votre première candidature à l’aide du formulaire."
+      : "Essayez un autre statut pour retrouver vos candidatures.";
+    etatVide.appendChild(titreVide);
+    etatVide.appendChild(descriptionVide);
+    celluleVide.appendChild(etatVide);
+    ligneVide.appendChild(celluleVide);
+    corpsTableau.appendChild(ligneVide);
+  } else {
+    candidaturesAffichees.forEach(function (candidature) {
+      corpsTableau.appendChild(creerLigneCandidature(candidature));
+    });
+  }
   mettreAJourCompteur(candidatures.length, badgeCompteur);
+  afficherStatistiques();
 }
 
 function sauvegarderCandidatures() {
@@ -265,9 +437,14 @@ function initialiserAjoutCandidature() {
   const descriptionFormulaire = formulaire && formulaire.parentElement.querySelector(".section-heading p");
   const zoneFiltres = document.querySelector(".filters");
   const boutonsFiltres = zoneFiltres && zoneFiltres.querySelectorAll(".filter-button");
+  const champs = [champEntreprise, champPoste, champDate, champStatut];
   corpsTableau = document.querySelector(".application-table tbody");
   zoneMessages = document.querySelector(".message-area");
   badgeCompteur = document.querySelector(".count-badge");
+  donutGraphique = document.querySelector(".donut-chart");
+  legendeStatistiques = document.querySelector(".stats-legend");
+  contenuDetailStatut = document.querySelector(".status-detail-content");
+  elementsTotalStatistiques = document.querySelectorAll("[data-stat-total]");
 
   if (
     !formulaire ||
@@ -284,12 +461,50 @@ function initialiserAjoutCandidature() {
     boutonsFiltres.length !== 5 ||
     !corpsTableau ||
     !zoneMessages ||
-    !badgeCompteur
+    !badgeCompteur ||
+    !donutGraphique ||
+    !legendeStatistiques ||
+    !contenuDetailStatut ||
+    elementsTotalStatistiques.length === 0
   ) {
     throw new Error("Les éléments nécessaires au suivi des candidatures sont introuvables.");
   }
 
   boutonAjout.type = "submit";
+
+  donutGraphique.addEventListener("click", function (evenement) {
+    if (!(evenement.target instanceof Element)) {
+      return;
+    }
+    const segment = evenement.target.closest(".donut-segment");
+    if (segment && donutGraphique.contains(segment)) {
+      selectionnerStatut(segment.dataset.statut);
+    }
+  });
+
+  donutGraphique.addEventListener("keydown", function (evenement) {
+    if (evenement.key !== "Enter" && evenement.key !== " ") {
+      return;
+    }
+    if (!(evenement.target instanceof Element)) {
+      return;
+    }
+    const segment = evenement.target.closest(".donut-segment");
+    if (segment && donutGraphique.contains(segment)) {
+      evenement.preventDefault();
+      selectionnerStatut(segment.dataset.statut);
+    }
+  });
+
+  legendeStatistiques.addEventListener("click", function (evenement) {
+    if (!(evenement.target instanceof Element)) {
+      return;
+    }
+    const bouton = evenement.target.closest(".legend-button");
+    if (bouton && legendeStatistiques.contains(bouton)) {
+      selectionnerStatut(bouton.dataset.statut);
+    }
+  });
 
   const boutonAnnuler = document.createElement("button");
   boutonAnnuler.className = "button button-quiet button-cancel-edit";
@@ -297,6 +512,50 @@ function initialiserAjoutCandidature() {
   boutonAnnuler.textContent = "Annuler";
   boutonAnnuler.hidden = true;
   actionsFormulaire.appendChild(boutonAnnuler);
+
+  function effacerErreurChamp(champ) {
+    const message = document.getElementById(`${champ.id}-error`);
+    champ.removeAttribute("aria-invalid");
+    if (message) {
+      message.textContent = "";
+      message.hidden = true;
+    }
+  }
+
+  function validerChamp(champ) {
+    const message = document.getElementById(`${champ.id}-error`);
+    let texteErreur = "";
+
+    if (champ === champEntreprise && !champ.value.trim()) {
+      texteErreur = "Veuillez renseigner le nom de l’entreprise.";
+    } else if (champ === champPoste && !champ.value.trim()) {
+      texteErreur = "Veuillez renseigner le poste visé.";
+    } else if (champ === champDate && !champ.value) {
+      texteErreur = "Veuillez sélectionner une date.";
+    } else if (
+      champ === champStatut &&
+      !Object.prototype.hasOwnProperty.call(libellesStatut, champ.value)
+    ) {
+      texteErreur = "Veuillez choisir un statut.";
+    }
+
+    champ.setAttribute("aria-invalid", String(Boolean(texteErreur)));
+    if (message) {
+      message.textContent = texteErreur;
+      message.hidden = !texteErreur;
+    }
+    return !texteErreur;
+  }
+
+  champs.forEach(function (champ) {
+    const evenementValidation = champ === champStatut ? "change" : "input";
+    champ.addEventListener(evenementValidation, function () {
+      const message = document.getElementById(`${champ.id}-error`);
+      if (message && !message.hidden) {
+        validerChamp(champ);
+      }
+    });
+  });
 
   const dialogueSuppression = document.createElement("dialog");
   const messageConfirmation = document.createElement("p");
@@ -355,6 +614,7 @@ function initialiserAjoutCandidature() {
   function quitterModeEdition() {
     identifiantEnEdition = null;
     formulaire.reset();
+    champs.forEach(effacerErreurChamp);
     boutonAjout.textContent = "Ajouter la candidature";
     boutonAnnuler.hidden = true;
     titreFormulaire.textContent = "Ajouter une candidature";
@@ -362,6 +622,7 @@ function initialiserAjoutCandidature() {
   }
 
   function commencerModification(candidature) {
+    champs.forEach(effacerErreurChamp);
     identifiantEnEdition = candidature.id;
     champEntreprise.value = candidature.entreprise;
     champPoste.value = candidature.poste;
@@ -382,8 +643,8 @@ function initialiserAjoutCandidature() {
     const statut = champStatut.value;
     const optionStatut = champStatut.selectedOptions[0];
 
-    if (!entreprise || !poste || !date || !statut || !optionStatut) {
-      afficherMessage(zoneMessages, "Veuillez remplir tous les champs", "error");
+    const formulaireValide = champs.map(validerChamp).every(Boolean);
+    if (!formulaireValide || !optionStatut) {
       return;
     }
 

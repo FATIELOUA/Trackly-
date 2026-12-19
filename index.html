@@ -3,18 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f6f7fc">
-  <meta name="description" content="Organisez et suivez facilement vos candidatures de stage avec trackly.">
-  <title>trackly — Suivi des candidatures</title>
+  <meta name="theme-color" content="#f3f6fb">
+  <meta name="description" content="Organisez et suivez facilement vos candidatures de stage avec Trackly.">
+  <title>Trackly — Suivi des candidatures</title>
   <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
-<script src="script.js"></script>
 <body>
   <div class="page-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="trackly, accueil">
-        <span class="brand-mark" aria-hidden="true">t</span>
-        <span>trackly</span>
+      <a class="brand" href="#" aria-label="Trackly, accueil">
+        <span class="brand-logo" aria-hidden="true">
+          <img src="images/trak.png" alt="">
+        </span>
+        <span class="brand-name">Trackly</span>
       </a>
       <span class="topbar-label">Espace candidat</span>
     </header>
@@ -26,9 +28,40 @@
           <h1 id="page-title">Gardez le cap sur vos candidatures.</h1>
           <p class="welcome-description">Organisez et suivez facilement vos candidatures de stage.</p>
         </div>
-        <div class="welcome-summary" aria-label="3 candidatures au total">
-          <span class="summary-number">03</span>
-          <span class="summary-label">candidatures<br>au total</span>
+      </section>
+
+      <section class="panel stats-panel" aria-labelledby="stats-title">
+        <div class="stats-heading">
+          <h2 id="stats-title">Statistiques</h2>
+        </div>
+
+        <div class="stats-layout">
+          <div class="donut-area">
+            <div class="donut-chart-wrap">
+              <svg class="donut-chart" viewBox="0 0 200 200" role="group" aria-label="Répartition des candidatures par statut">
+                <circle class="donut-track" cx="100" cy="100" r="73"></circle>
+              </svg>
+              <div class="donut-center">
+                <strong data-stat-total aria-live="polite">0</strong>
+                <span>candidatures</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-details">
+            <div class="stats-legend-section">
+              <div class="stats-list-heading">
+                <h3 class="stats-list-title">Par statut</h3>
+              </div>
+              <ul class="stats-legend" aria-label="Nombre de candidatures par statut"></ul>
+            </div>
+            <section class="status-detail" aria-labelledby="status-detail-title" aria-live="polite">
+              <p class="detail-eyebrow" id="status-detail-title">Détail du statut</p>
+              <div class="status-detail-content">
+                <p class="status-detail-prompt">Sélectionnez un statut pour voir le détail.</p>
+              </div>
+            </section>
+          </div>
         </div>
       </section>
 
@@ -41,30 +74,34 @@
           </div>
         </div>
 
-        <form class="application-form">
+        <form class="application-form" novalidate>
           <div class="form-field">
             <label for="company">Nom de l’entreprise</label>
-            <input id="company" name="company" type="text" placeholder="Ex. : Novatech" autocomplete="organization">
+            <input id="company" name="company" type="text" placeholder="Ex. : Novatech" autocomplete="organization" required aria-describedby="company-error">
+            <p class="field-error" id="company-error" aria-live="polite" hidden></p>
           </div>
           <div class="form-field">
             <label for="position">Poste visé</label>
-            <input id="position" name="position" type="text" placeholder="Ex. : Développeuse Web">
+            <input id="position" name="position" type="text" placeholder="Ex. : Développeuse Web" required aria-describedby="position-error">
+            <p class="field-error" id="position-error" aria-live="polite" hidden></p>
           </div>
           <div class="form-field">
             <label for="application-date">Date de candidature</label>
-            <input id="application-date" name="application-date" type="date">
+            <input id="application-date" name="application-date" type="date" required aria-describedby="application-date-error">
+            <p class="field-error" id="application-date-error" aria-live="polite" hidden></p>
           </div>
           <div class="form-field">
             <label for="status">Statut</label>
-            <select id="status" name="status">
+            <select id="status" name="status" required aria-describedby="status-error">
               <option value="envoyee">Envoyée</option>
               <option value="entretien">Entretien</option>
               <option value="acceptee">Acceptée</option>
               <option value="refusee">Refusée</option>
             </select>
+            <p class="field-error" id="status-error" aria-live="polite" hidden></p>
           </div>
           <div class="form-actions">
-            <button class="button button-primary" type="button">Ajouter la candidature</button>
+            <button class="button button-primary" type="submit">Ajouter la candidature</button>
           </div>
         </form>
       </section>
@@ -76,7 +113,7 @@
               <p class="eyebrow">Vue d’ensemble</p>
               <h2 id="applications-title">Mes candidatures</h2>
             </div>
-            <span class="count-badge">3 au total</span>
+            <span class="count-badge">0 au total</span>
           </div>
 
           <nav class="filters" aria-label="Filtrer les candidatures">
@@ -99,71 +136,17 @@
                 <th scope="col">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td data-label="Entreprise">
-                  <div class="company-cell">
-                    <span class="company-avatar avatar-blue" aria-hidden="true">SANY</span>
-                    <span class="company-name">Entreprise SANY</span>
-                  </div>
-                </td>
-                <td data-label="Poste visé">Développeuse Web</td>
-                <td data-label="Date de candidature">10/12/2026</td>
-                <td data-label="Statut"><span class="status-badge status-sent"><span class="status-dot"></span>Envoyée</span></td>
-                <td data-label="Actions">
-                  <div class="row-actions">
-                    <button class="button button-quiet" type="button">Modifier</button>
-                    <button class="button button-delete" type="button">Supprimer</button>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td data-label="Entreprise">
-                  <div class="company-cell">
-                    <span class="company-avatar avatar-violet" aria-hidden="true">WEMA</span>
-                    <span class="company-name">Entreprise WEMA</span>
-                  </div>
-                </td>
-                <td data-label="Poste visé">Développeuse Full Stack</td>
-                <td data-label="Date de candidature">12/12/2026</td>
-                <td data-label="Statut"><span class="status-badge status-interview"><span class="status-dot"></span>Entretien</span></td>
-                <td data-label="Actions">
-                  <div class="row-actions">
-                    <button class="button button-quiet" type="button">Modifier</button>
-                    <button class="button button-delete" type="button">Supprimer</button>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td data-label="Entreprise">
-                  <div class="company-cell">
-                    <span class="company-avatar avatar-green" aria-hidden="true">SKYNO</span>
-                    <span class="company-name">Entreprise SKYNO</span>
-                  </div>
-                </td>
-                <td data-label="Poste visé">Assistante informatique</td>
-                <td data-label="Date de candidature">14/12/2026</td>
-                <td data-label="Statut"><span class="status-badge status-accepted"><span class="status-dot"></span>Acceptée</span></td>
-                <td data-label="Actions">
-                  <div class="row-actions">
-                    <button class="button button-quiet" type="button">Modifier</button>
-                    <button class="button button-delete" type="button">Supprimer</button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
+            <tbody></tbody>
           </table>
         </div>
 
-        <div class="message-area" role="status" aria-live="polite">
-          <p class="message message-info">Les candidatures affichées sont des exemples fictifs.</p>
-        </div>
+        <div class="message-area" role="status" aria-live="polite"></div>
       </section>
     </main>
 
     <footer class="page-footer">
-      <span>trackly</span>
-      <span>Un suivi simple, pour avancer sereinement.</span>
+      <span>© 2026 Trackly</span>
+      <span>Stay organized &Never miss an opportunity</span>
     </footer>
   </div>
 </body>
